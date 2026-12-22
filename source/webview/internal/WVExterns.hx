@@ -18,7 +18,7 @@ extern class WVExterns
     @:native('webview_destroy')
     private static function webview_destroy(w:WindowPtr):Void;
 
-    @:native('webview_run')
+    @:native('hx_webview_run')
     private static function webview_run(w:WindowPtr):Void;
 
     @:native('webview_terminate')

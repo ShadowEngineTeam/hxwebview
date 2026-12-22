@@ -54,6 +54,24 @@ void *hx_get_native_handle(webview_t w, int kind)
     return nullptr;
 }
 
+struct HxCallback
+{
+    bool freeZone;
+
+    HxCallback() : freeZone(hx::TryExitGCFreeZone()) {}
+    ~HxCallback()
+    {
+        if (freeZone)
+            hx::EnterGCFreeZone();
+    }
+};
+
+void hx_webview_run(webview_t w)
+{
+    hx::AutoGCFreeZone freeZone;
+    webview_run(w);
+}
+
 void hx_webview_bind(webview_t w, const char *name, Dynamic fn, Dynamic farg)
 {
     Dynamic *fnHeap   = new Dynamic(fn);
@@ -67,13 +85,12 @@ void hx_webview_bind(webview_t w, const char *name, Dynamic fn, Dynamic farg)
         name,
         [=](const std::string &seq, const std::string &req, void *arg)
         {
-            hx::SetTopOfStack((int *)99, true);
+            HxCallback call;
             (*fnHeap)(
                 String::create(seq.c_str()),
                 String::create(req.c_str()),
                 *fargHeap
             );
-            hx::SetTopOfStack((int *)0, true);
         },
         nullptr);
 }
@@ -88,13 +105,15 @@ void hx_webview_dispatch(webview_t w, Dynamic fn, Dynamic arg)
 
     static_cast<webview::webview *>(w)->dispatch([=]()
     {
-        hx::SetTopOfStack((int *)99, true);
-        (*fnHeap)(w, *argHeap);
-        hx::SetTopOfStack((int *)0, true);
+        HxCallback call;
+        Dynamic callback = *fnHeap;
+        Dynamic callbackArg = *argHeap;
 
         hx::GCRemoveRoot(&fnHeap->mPtr);
         hx::GCRemoveRoot(&argHeap->mPtr);
         delete fnHeap;
         delete argHeap;
+
+        callback(w, callbackArg);
     });
 }
