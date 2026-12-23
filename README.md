@@ -1,4 +1,4 @@
-<img src="https://avatars.githubusercontent.com/u/4168812?s=200&v=4" align="right" width="150" height="150">
+<p align="center"><img src="https://avatars.githubusercontent.com/u/4168812?s=200&v=4" alt="webview logo" width="150" height="150"></p>
 
 # hxwebview
 
