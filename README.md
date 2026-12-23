@@ -38,6 +38,6 @@ This **hxwebview fork** is licensed under the **MIT License**. See [LICENSE](LIC
 `HxWebView` is made available via the [MIT](https://github.com/ShadowEngineTeam/hxwebview/blob/master/LICENSE-HxWebView) license, the same license as [webview](https://github.com/webview/webview/blob/master/LICENSE).
 
 --- 
-Using [15/02](https://github.com/webview/webview/commit/c4833a42d30fecac6d8cbe5e4932dd4eed6bcab3) header file
+Using webview [f244320](https://github.com/webview/webview/commit/f244320ab0)
 
-Using [1.0.2420.47](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.2420.47) WebView2 SDK and [124.0.2478.51 Fixed Version](https://developer.microsoft.com/en-us/microsoft-edge/webview2/?form=MA13LH&ch=1) WebView2 Runtime for the Embedded WebView DLLs
+Using the [1.0.4402.50](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.4402.50) WebView2 SDK, with its loader linked statically
