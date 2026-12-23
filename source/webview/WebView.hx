@@ -59,6 +59,7 @@ class WebView
             return;
 
         WVExterns.webview_destroy(handle);
+        handle = null;
     }
 
     /**

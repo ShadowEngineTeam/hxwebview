@@ -1,5 +1,6 @@
 #include <hxcpp.h>
 #include <hxString.h>
+#include <memory>
 #include <string>
 #include "webview.h"
 
@@ -72,24 +73,36 @@ void hx_webview_run(webview_t w)
     webview_run(w);
 }
 
+// Keeps a Haxe value alive for as long as webview holds the callback that uses it
+struct HxRoot
+{
+    Dynamic value;
+
+    HxRoot(Dynamic inValue) : value(inValue) { hx::GCAddRoot(&value.mPtr); }
+    ~HxRoot()
+    {
+        HxCallback call;
+        hx::GCRemoveRoot(&value.mPtr);
+    }
+
+    HxRoot(const HxRoot &) = delete;
+    HxRoot &operator=(const HxRoot &) = delete;
+};
+
 void hx_webview_bind(webview_t w, const char *name, Dynamic fn, Dynamic farg)
 {
-    Dynamic *fnHeap   = new Dynamic(fn);
-    Dynamic *fargHeap = new Dynamic(farg);
+    auto fnRoot  = std::make_shared<HxRoot>(fn);
+    auto argRoot = std::make_shared<HxRoot>(farg);
 
-    hx::GCAddRoot(&fnHeap->mPtr);
-    hx::GCAddRoot(&fargHeap->mPtr);
-
-    
     static_cast<webview::webview *>(w)->bind(
         name,
-        [=](const std::string &seq, const std::string &req, void *arg)
+        [fnRoot, argRoot](const std::string &seq, const std::string &req, void *)
         {
             HxCallback call;
-            (*fnHeap)(
+            fnRoot->value(
                 String::create(seq.c_str()),
                 String::create(req.c_str()),
-                *fargHeap
+                argRoot->value
             );
         },
         nullptr);
@@ -97,23 +110,14 @@ void hx_webview_bind(webview_t w, const char *name, Dynamic fn, Dynamic farg)
 
 void hx_webview_dispatch(webview_t w, Dynamic fn, Dynamic arg)
 {
-    Dynamic *fnHeap  = new Dynamic(fn);
-    Dynamic *argHeap = new Dynamic(arg);
+    auto fnRoot  = std::make_shared<HxRoot>(fn);
+    auto argRoot = std::make_shared<HxRoot>(arg);
 
-    hx::GCAddRoot(&fnHeap->mPtr);
-    hx::GCAddRoot(&argHeap->mPtr);
-
-    static_cast<webview::webview *>(w)->dispatch([=]()
+    static_cast<webview::webview *>(w)->dispatch([w, fnRoot, argRoot]()
     {
         HxCallback call;
-        Dynamic callback = *fnHeap;
-        Dynamic callbackArg = *argHeap;
-
-        hx::GCRemoveRoot(&fnHeap->mPtr);
-        hx::GCRemoveRoot(&argHeap->mPtr);
-        delete fnHeap;
-        delete argHeap;
-
-        callback(w, callbackArg);
+        // A plain void * would reach Haxe as a Bool
+        Dynamic window = ::cpp::CreateDynamicPointer(w);
+        fnRoot->value(window, argRoot->value);
     });
 }
